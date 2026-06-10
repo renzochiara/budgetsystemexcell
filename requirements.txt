@@ -1,0 +1,7 @@
+Flask==2.3.0
+flask-cors==4.0.0
+pandas==2.0.3
+pdfplumber==0.10.3
+openpyxl==3.1.2
+mistralai==0.4.2
+python-dotenv==1.0.0
