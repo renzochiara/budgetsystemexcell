@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Budget System - Excel Automation</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .header {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 25px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .header h1 { color: #1e3c72; font-size: 2.5em; }
+        .header p { color: #666; margin-top: 10px; }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        .card h2 {
+            color: #2a5298;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #2a5298;
+        }
+        button {
+            background: #2a5298;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.2s, background 0.2s;
+        }
+        button:hover {
+            background: #1e3c72;
+            transform: translateY(-2px);
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .status {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            display: none;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+            display: block;
+        }
+        .preview {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 14px;
+            overflow-x: auto;
+        }
+        .ai-response {
+            background: #f0f4ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            white-space: pre-wrap;
+        }
+        .file-input-area {
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+        .file-input-area:hover {
+            border-color: #2a5298;
+        }
+        .badge {
+            display: inline-block;
+            padding: 5px 10px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            font-size: 12px;
+            margin: 5px;
+        }
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Budget System</h1>
+            <p>Fix Excel templates automatically with PDF data + AI assistance</p>
+        </div>
+
+        <div class="grid">
+            <!-- File Upload Card -->
+            <div class="card">
+                <h2>📁 1. Upload Files</h2>
+                <div class="form-group">
+                    <label>Excel Template (.xlsx)</label>
+                    <div class="file-input-area" onclick="document.getElementById('excelInput').click()">
+                        <input type="file" id="excelInput" accept=".xlsx" style="display:none" onchange="updateFileName(this, 'excelName')">
+                        <span id="excelName">Click to select Excel template</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>PDF Report (.pdf)</label>
+                    <div class="file-input-area" onclick="document.getElementById('pdfInput').click()">
+                        <input type="file" id="pdfInput" accept=".pdf" style="display:none" onchange="updateFileName(this, 'pdfName')">
+                        <span id="pdfName">Click to select PDF report</span>
+                    </div>
+                </div>
+                <button onclick="uploadFiles()" id="uploadBtn">📤 Upload & Extract Data</button>
+                <div id="uploadStatus" class="status"></div>
+                <div id="previewData" class="preview" style="display:none"></div>
+            </div>
+
+            <!-- Configuration & Fix Excel Card -->
+            <div class="card">
+                <h2>⚙️ 2. Configure & Fix Excel</h2>
+                <div class="form-group">
+                    <label>Parking Name</label>
+                    <select id="parkingName">
+                        <option value="CMO142">CMO142 (LUNA)</option>
+                        <option value="CMO143">CMO143</option>
+                        <option value="CMO144">CMO144</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Parking Type</label>
+                    <select id="parkingType">
+                        <option value="SC">SC (School) - Higher during school months</option>
+                        <option value="RG">RG (Regular/Tourism) - Higher during summer</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Supervisor Hours per Day</label>
+                    <input type="number" id="supervisorHours" value="1" min="0" max="24" step="0.5">
+                    <small style="color:#666">Hourly rate: $25.00</small>
+                </div>
+                <button onclick="fixExcel()" id="fixBtn" disabled>🔧 Fix Excel Template</button>
+                <div id="fixStatus" class="status"></div>
+                <div id="downloadLink" style="margin-top:15px; display:none"></div>
+            </div>
+        </div>
+
+        <!-- Mistral AI Assistant Card -->
+        <div class="card">
+            <h2>🤖 3. Mistral AI Assistant</h2>
+            <div class="form-group">
+                <textarea id="aiQuestion" rows="3" placeholder="Ask about budget calculations, Excel formulas, or request analysis..."></textarea>
+            </div>
+            <button onclick="askMistral()">💬 Ask Mistral AI</button>
+            <div id="aiResponse" class="ai-response" style="display:none"></div>
+        </div>
+    </div>
+
+    <script>
+        let uploadedFiles = false;
+        let currentData = null;
+        
+        function updateFileName(input, spanId) {
+            const span = document.getElementById(spanId);
+            if (input.files && input.files[0]) {
+                span.textContent = input.files[0].name;
+            }
+        }
+        
+        async function uploadFiles() {
+            const excelFile = document.getElementById('excelInput').files[0];
+            const pdfFile = document.getElementById('pdfInput').files[0];
+            
+            if (!excelFile || !pdfFile) {
+                showStatus('uploadStatus', 'Please select both Excel and PDF files', 'error');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('excel', excelFile);
+            formData.append('pdf', pdfFile);
+            
+            showStatus('uploadStatus', 'Uploading and processing...', 'info');
+            document.getElementById('uploadBtn').disabled = true;
+            
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    uploadedFiles = true;
+                    document.getElementById('fixBtn').disabled = false;
+                    currentData = result.preview;
+                    
+                    // Show preview
+                    const previewDiv = document.getElementById('previewData');
+                    previewDiv.style.display = 'block';
+                    previewDiv.innerHTML = `
+                        <strong>📊 Data Extracted from PDF:</strong><br>
+                        Transient Revenue: $${(result.preview.transient_revenue || 0).toLocaleString()}<br>
+                        Monthly Revenue: $${(result.preview.monthly_revenue || 0).toLocaleString()}<br>
+                        Total Revenue: $${(result.preview.total_revenue || 0).toLocaleString()}
+                    `;
+                    
+                    showStatus('uploadStatus', result.message, 'success');
+                } else {
+                    showStatus('uploadStatus', result.error || 'Upload failed', 'error');
+                }
+            } catch (error) {
+                showStatus('uploadStatus', 'Error uploading files', 'error');
+            } finally {
+                document.getElementById('uploadBtn').disabled = false;
+            }
+        }
+        
+        async function fixExcel() {
+            if (!uploadedFiles) {
+                showStatus('fixStatus', 'Please upload files first', 'error');
+                return;
+            }
+            
+            const config = {
+                parking_name: document.getElementById('parkingName').value,
+                parking_type: document.getElementById('parkingType').value,
+                supervisor_hours: document.getElementById('supervisorHours').value
+            };
+            
+            showStatus('fixStatus', 'Fixing Excel template... This may take a moment', 'info');
+            document.getElementById('fixBtn').disabled = true;
+            
+            try {
+                const response = await fetch('/fix-excel', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(config)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showStatus('fixStatus', result.message, 'success');
+                    
+                    // Show download link
+                    const downloadDiv = document.getElementById('downloadLink');
+                    downloadDiv.style.display = 'block';
+                    downloadDiv.innerHTML = `
+                        <a href="/download/${result.filename}" class="badge" style="background:#28a745; color:white; text-decoration:none; display:inline-block; padding:10px 20px;">
+                            📥 Download Fixed Excel File: ${result.filename}
+                        </a>
+                        <br><br>
+                        <details>
+                            <summary>📋 Budget Summary</summary>
+                            <pre style="margin-top:10px">${JSON.stringify(result.summary, null, 2)}</pre>
+                        </details>
+                    `;
+                } else {
+                    showStatus('fixStatus', result.error || 'Fix failed', 'error');
+                }
+            } catch (error) {
+                showStatus('fixStatus', 'Error fixing Excel', 'error');
+            } finally {
+                document.getElementById('fixBtn').disabled = false;
+            }
+        }
+        
+        async function askMistral() {
+            const question = document.getElementById('aiQuestion').value;
+            if (!question) {
+                alert('Please enter a question');
+                return;
+            }
+            
+            const responseDiv = document.getElementById('aiResponse');
+            responseDiv.style.display = 'block';
+            responseDiv.innerHTML = '🤔 Thinking...';
+            
+            try {
+                const response = await fetch('/ask-mistral', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question: question })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    responseDiv.innerHTML = `
+                        <strong>🤖 Mistral AI:</strong><br><br>
+                        ${result.response.replace(/\n/g, '<br>')}
+                    `;
+                } else {
+                    responseDiv.innerHTML = `❌ Error: ${result.error}`;
+                }
+            } catch (error) {
+                responseDiv.innerHTML = '❌ Error connecting to AI service';
+            }
+        }
+        
+        function showStatus(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = `status ${type}`;
+            setTimeout(() => {
+                if (element.className === `status ${type}`) {
+                    element.style.display = 'none';
+                    setTimeout(() => {
+                        element.style.display = '';
+                    }, 100);
+                }
+            }, 5000);
+        }
+    </script>
+</body>
+</html>
